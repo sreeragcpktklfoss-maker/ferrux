@@ -328,9 +328,20 @@ The following packages have been added to the ferrux-packages system and are rea
 | `tree` | 1.9.0 | Directory tree viewer | Build script created at `ferrux-packages/packages/tree/build.sh` |
 | `neovim` | 0.10.0 | Powerful terminal text editor | Build script created at `ferrux-packages/packages/neovim/build.sh` |
 | `pip` | 23.3.1 | Python package installer | Build script created at `ferrux-packages/packages/pip/build.sh` |
-| `gfortran` | 11.3.0 | Fortran compiler | Build script created at `ferrux-packages/packages/gfortran/build.sh`\n| `npm` | 10.8.1 | Node.js package manager (bundled with Node.js 22.4.0) | Build script created at `ferrux-packages/packages/npm/build.sh` |\n| `debugpy` | 1.8.22 | Python debugger | Build script created at `ferrux-packages/packages/debugpy/build.sh` |
+| `gfortran` | 11.3.0 | Fortran compiler | Build script created at `ferrux-packages/packages/gfortran/build.sh` |
+| `npm` | 10.8.1 | Node.js package manager (bundled with Node.js 22.4.0) | Build script created at `ferrux-packages/packages/npm/build.sh` |
+| `debugpy` | 1.8.22 | Python debugger | Build script created at `ferrux-packages/packages/debugpy/build.sh` |
 | `ripgrep` | 16.0.0 | Fast grep alternative | Build script created at `ferrux-packages/packages/ripgrep/build.sh` |
 | `fd` | 8.7.0 | Modern find alternative | Build script created at `ferrux-packages/packages/fd/build.sh` |
+| `eza` | 0.23.5 | Modern `ls` replacement | Build script created at `ferrux-packages/packages/eza/build.sh` |
+| `bat` | 0.27.0 | Syntax-highlighted `cat` | Build script created at `ferrux-packages/packages/bat/build.sh` |
+| `fzf` | 0.75.0 | Fuzzy finder | Build script created at `ferrux-packages/packages/fzf/build.sh` |
+| `zoxide` | 0.11.0 | Smart `cd` replacement | Build script created at `ferrux-packages/packages/zoxide/build.sh` |
+| `lazygit` | 0.67.0 | Terminal UI for git | Build script created at `ferrux-packages/packages/lazygit/build.sh` |
+| `bottom` | 0.15.0 | Cross-platform system monitor | Build script created at `ferrux-packages/packages/bottom/build.sh` |
+| `starship` | 1.28.0 | Fast shell prompt | Build script created at `ferrux-packages/packages/starship/build.sh` |
+| `dust` | 1.2.8 | Modern `du` alternative | Build script created at `ferrux-packages/packages/dust/build.sh` |
+| `procs` | 0.14.12 | Modern `ps` replacement | Build script created at `ferrux-packages/packages/procs/build.sh` |
 
 #### How to Install
 
@@ -373,6 +384,24 @@ which ripgrep
 ripgrep --version
 which fd
 fd --version
+which eza
+eza --version
+which bat
+bat --version
+which fzf
+fzf --version
+which zoxide
+zoxide --version
+which lazygit
+lazygit --version
+which btm
+btm --version
+which starship
+starship --version
+which dust
+dust --version
+which procs
+procs --version
 
 which gfortran
 which npm
@@ -793,16 +822,28 @@ pkg install nodejs       # Node.js runtime
 
 # 3. Verify installation
 which git-delta && git-delta --version
-which gfortran
-which npm
-which debugpy && neovim --version
+which neovim && neovim --version
 which python3 && python3 --version
 java -version
 which cmake && cmake --version
 which ninja && ninja --version
+which gfortran
+which npm
+which debugpy
 which go && go version
 which rust && rustc --version
 which nodejs && node --version
+which eza && eza --version
+which bat && bat --version
+which fzf && fzf --version
+which zoxide && zoxide --version
+which lazygit && lazygit --version
+which btm && btm --version
+which starship && starship --version
+which dust && dust --version
+which procs && procs --version
+which ripgrep && ripgrep --version
+which fd && fd --version
 ```
 
 ### Essential Package Installation Priority
@@ -814,6 +855,9 @@ which nodejs && node --version
 | **3** | python3, openjdk, cmake | Android development foundation |
 | **4** | cmake, ninja | Native C/C++ builds for Android |
 | **5** | htop, wget, jq | System monitoring & networking |
+| **6** | eza, bat, fzf, zoxide | Modern CLI productivity tools |
+| **7** | lazygit, btm, starship, dust, procs | Advanced terminal utilities |
+| **8** | ripgrep, fd | Fast search & file finding |
 
 ### Verifying the Development Environment
 
@@ -943,5 +987,3 @@ pkg install go      # From termuxvoid
 pkg install rust    # From termuxvoid
 
 # Or install the full development suite:
-pkg install git-delta make tree neovim pip python3 openjdk cmake ninja htop wget jq go rust nodejs
-```

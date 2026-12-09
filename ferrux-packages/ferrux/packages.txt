@@ -46,6 +46,17 @@ gfortran
 npm
 debugpy
 
+# Modern CLI tools (pre-built binaries)
+eza
+bat
+fzf
+zoxide
+lazygit
+bottom
+starship
+dust
+procs
+
 # Utility packages
 htop
 wget
