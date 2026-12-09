@@ -278,19 +278,31 @@ Ferrux uses a fork of termux-packages (`FerraStack/ferrux-packages`) that provid
 
 ### Adding a New Package
 
-1. **Add to `ferrux/packages.txt`** (ferrux-packages repo)
-2. **Create build recipe** in `ferrux-packages/packages/<name>/build.sh` following termux-packages format
-3. **Ensure dependencies** are declared and available
-4. **Run the CI** to build and publish the updated repository
-5. **Update the bootstrap pin** in `crates/ferrux-env/src/bootstrap.rs` if the package affects the bootstrap
+1. **Add the name** to `ferrux-packages/ferrux/packages.txt` (or
+   `ferrux-packages/termuxvoid/ferrux/packages.txt` for the termuxvoid channel)
+2. **Stage a recipe** at `ferrux-packages/packages/<name>/build.sh` in this
+   repository only if `FerraStack/ferrux-packages` does not already have one
+3. **Declare dependencies** and confirm the package builds from an empty prefix
+4. **Move the recipe** to `FerraStack/ferrux-packages` and run its CI to build
+   and publish the package
+5. **Update the bootstrap pin** in `crates/ferrux-env/src/bootstrap.rs` if the
+   package is part of the bootstrap set
 
 ### Package Requirements
 
-- Each package must have a `build.sh` script
-- Dependencies must be declared and extracted from an empty prefix
-- Packages must produce valid deb822 control files (checked by `publish-repo.sh`)
-- Source tarballs should be mirrored next to the repository before public release (RESEARCH.md §3.3)
-- Follow termux-packages conventions for `build.sh`, control files, and source URLs
+- Each recipe is `packages/<name>/build.sh` in termux-packages format
+- Required metadata: `TERMUX_PKG_HOMEPAGE`, `TERMUX_PKG_DESCRIPTION`,
+  `TERMUX_PKG_LICENSE`, `TERMUX_PKG_MAINTAINER`, `TERMUX_PKG_VERSION`,
+  `TERMUX_PKG_SRCURL`, `TERMUX_PKG_SHA256`
+- `TERMUX_PKG_SHA256` must be the real digest of the declared source archive
+  (64 lowercase hex characters), never a placeholder
+- Use `termux_step_*` hooks only when the default build steps are not enough
+- Packages must produce valid deb822 control files (checked by
+  `publish-repo.sh`)
+- Source tarballs should be mirrored next to the repository before public
+  release (RESEARCH.md §3.3)
+- Every recipe directory must be listed in the matching `packages.txt`;
+  `.github/workflows/package-lint.yml` enforces this
 
 ### Testing Packages in the Terminal
 
@@ -314,330 +326,192 @@ which <command>
 - `motd`, `termux-info` and other termux-tools texts still say "Termux"
 - Multi-user and work profiles are unsupported (the prefix is fixed to user 0)
 
-### Newly Developed Packages for Ferrux Terminal
+### Packages Provided by the Fork
 
-The following packages have been added to the ferrux-packages system and are ready for installation via `pkg install` in the Ferrux terminal:
+Package recipes live in `FerraStack/ferrux-packages` under
+`packages/<name>/build.sh`, in termux-packages format. They are not duplicated
+in this repository: `ferrux-packages/` here contains the curated lists in
+`ferrux/packages.txt` and `termuxvoid/ferrux/packages.txt`, plus recipes that
+are not yet in the fork.
 
-| Package | Version | Purpose | Build Status |
-|---------|---------|---------|-------------|
-| `htop` | 3.2.0 | Interactive process viewer | Build script created at `ferrux-packages/packages/htop/build.sh` |
-| `wget` | 1.24.5 | HTTP file download client | Build script created at `ferrux-packages/packages/wget/build.sh` |
-| `jq` | 1.7.1 | JSON processor for API work | Build script created at `ferrux-packages/packages/jq/build.sh` |
-| `git-delta` | 0.15.0 | Beautified git diff viewer | Build script created at `ferrux-packages/packages/git-delta/build.sh` |
-| `make` | 4.4.1 | GNU make build system | Build script created at `ferrux-packages/packages/make/build.sh` |
-| `tree` | 2.3.2 | Directory tree viewer | Build script created at `ferrux-packages/packages/tree/build.sh` |
-| `neovim` | 0.11.4 | Powerful terminal text editor | Build script created at `ferrux-packages/packages/neovim/build.sh` |
-| `pip` | 23.3.1 | Python package installer | Build script created at `ferrux-packages/packages/pip/build.sh` |
-| `gfortran` | 11.3.0 | Fortran compiler | Build script created at `ferrux-packages/packages/gfortran/build.sh` |
-| `npm` | 10.8.1 | Node.js package manager (bundled with Node.js 22.4.0) | Build script created at `ferrux-packages/packages/npm/build.sh` |
-| `debugpy` | 1.8.22 | Python debugger | Build script created at `ferrux-packages/packages/debugpy/build.sh` |
-| `ripgrep` | 16.0.0 | Fast grep alternative | Build script created at `ferrux-packages/packages/ripgrep/build.sh` |
-| `fd` | 8.7.0 | Modern find alternative | Build script created at `ferrux-packages/packages/fd/build.sh` |
-| `eza` | 0.23.5 | Modern `ls` replacement | Build script created at `ferrux-packages/packages/eza/build.sh` |
-| `bat` | 0.27.0 | Syntax-highlighted `cat` | Build script created at `ferrux-packages/packages/bat/build.sh` |
-| `fzf` | 0.75.0 | Fuzzy finder | Build script created at `ferrux-packages/packages/fzf/build.sh` |
-| `zoxide` | 0.11.0 | Smart `cd` replacement | Build script created at `ferrux-packages/packages/zoxide/build.sh` |
-| `lazygit` | 0.67.0 | Terminal UI for git | Build script created at `ferrux-packages/packages/lazygit/build.sh` |
-| `bottom` | 0.15.0 | Cross-platform system monitor | Build script created at `ferrux-packages/packages/bottom/build.sh` |
-| `starship` | 1.28.0 | Fast shell prompt | Build script created at `ferrux-packages/packages/starship/build.sh` |
-| `dust` | 1.2.8 | Modern `du` alternative | Build script created at `ferrux-packages/packages/dust/build.sh` |
-| `procs` | 0.14.12 | Modern `ps` replacement | Build script created at `ferrux-packages/packages/procs/build.sh` |
+| Package | Purpose |
+|---------|---------|
+| `htop` | Interactive process viewer |
+| `wget` | HTTP file download client |
+| `jq` | JSON processor for API work |
+| `git-delta` | Beautified git diff viewer |
+| `make` | GNU make build system |
+| `tree` | Directory tree viewer |
+| `neovim` | Terminal text editor |
+| `ripgrep` | Fast grep alternative |
+| `fd` | Modern find alternative |
+| `eza` | Modern `ls` replacement |
+| `bat` | Syntax-highlighted `cat` |
+| `fzf` | Fuzzy finder |
+| `zoxide` | Smart `cd` replacement |
+| `lazygit` | Terminal UI for git |
+| `starship` | Fast shell prompt |
+| `dust` | Modern `du` alternative |
+| `procs` | Modern `ps` replacement |
+| `bottom` | System monitor (`btm`); recipe staged in this repo (see below) |
+
+Recipes for these already exist in the fork, but a recipe is not published
+until its name is in the fork's `ferrux/packages.txt`. That file currently
+lists only the bootstrap and the M3 curated set, so those are the names
+`pkg install` can fetch today; the rest become installable after the name is
+added there and its CI builds the package. The published index is
+`repo-aarch64/Packages` in the fork's releases.
+
+`bottom` has no fork recipe yet. Its staged recipe is
+`ferrux-packages/packages/bottom/build.sh` in this repository; move it to
+`FerraStack/ferrux-packages/packages/bottom/` and add `bottom` to that
+repository's `ferrux/packages.txt` to publish it.
+
+### Package Names to Use
+
+Several names differ from their upstream projects:
+
+| Use | Not | Notes |
+|-----|-----|-------|
+| `python` | `python3` | Termux package name |
+| `python-pip` | `pip` | Installed alongside Python |
+| `openjdk-21` | `openjdk` | Versioned JDK package |
+| `nodejs` | `npm` | `nodejs` ships `node`, `npm` and `npx` |
+| `golang` | `go` | Termux package name |
+| `libsqlite` | `sqlite` | `sqlite` is a subpackage of `libsqlite` |
+| `gnupg` | `gpg` | |
+| `openssh` | `ssh`, `scp` | |
+| `7zip` | `p7zip` | |
+
+`gfortran` and `debugpy` are not Termux packages. Use `pip install debugpy`
+inside the terminal; Fortran is not currently shipped.
 
 #### How to Install
 
+These are the target commands once the names are in the fork's build list:
+
 ```bash
-# Update package lists
 pkg update && pkg upgrade
-
-# Install any of the new packages
-pkg install htop     # interactive process monitor
-pkg install wget     # HTTP download client
-pkg install jq       # JSON processor
-pkg install git-delta # beautified git diff
-pkg install make     # GNU make build system
-pkg install tree     # directory tree viewer
-
-pkg install neovim     # powerful terminal text editor
-pkg install pip        # Python package installer
+pkg install htop wget jq git-delta make tree neovim
+pkg install python python-pip nodejs openjdk-21 cmake ninja
+pkg install eza bat fzf zoxide lazygit starship dust procs ripgrep fd
 ```
 
-# Install any of the previously added packages
-pkg install python3    # Python 3 scripting
-pkg install openjdk    # Java JDK for Android SDK tools
-pkg install cmake      # CMake build system for NDK
-pkg install ninja      # Ninja build system for Android
-```
+Today the published repository covers the bootstrap and the M3 curated set
+(`git`, `python`, `vim`, `openssh`, `openssl`, `ca-certificates` and the base
+utilities); `pkg install git python` is the verified path used by the emulator
+job.
 
-# Verify installation
-which htop
+#### Verify
+
+```bash
+which htop jq git-delta make tree nvim python pip node java cmake ninja
 htop --version
-which wget
-wget --version
-which jq
 jq --version
-which git-delta
-git-delta --version
-which make
-make --version
-tree --version
-which ripgrep
-ripgrep --version
-which fd
-fd --version
-which eza
-eza --version
-which bat
-bat --version
-which fzf
-fzf --version
-which zoxide
-zoxide --version
-which lazygit
-lazygit --version
-which btm
-btm --version
-which starship
-starship --version
-which dust
-dust --version
-which procs
-procs --version
-
-which gfortran
-which npm
-which debugpy
-neovim --version
-which pip
+git delta --version
+nvim --version
+python --version
 pip --version
-tree --version
+node --version
+java -version
+cmake --version
+ninja --version
 ```
 
-#### Package Build Details
+### Recipe Format
 
-Each package follows [termux-packages](https://github.com/termux/termux-packages) build conventions:
+Every recipe uses the termux-packages metadata variables:
 
-- **build.sh**: Configure/make/make install pattern with `--prefix=/usr`
-- **Source**: Downloaded from official upstream sources
-- **Hash**: SHA-256 checksums included for verification
-- **Architecture**: aarch64 (ARM64) and x86_64 (verified in CI)
-- **Dependencies**: Minimal - packages build from nearly empty prefix
+- `TERMUX_PKG_HOMEPAGE`, `TERMUX_PKG_DESCRIPTION`, `TERMUX_PKG_LICENSE`,
+  `TERMUX_PKG_MAINTAINER`
+- `TERMUX_PKG_VERSION`, `TERMUX_PKG_SRCURL`, `TERMUX_PKG_SHA256`
+- optional `TERMUX_PKG_DEPENDS`, `TERMUX_PKG_BUILD_DEPENDS`,
+  `TERMUX_PKG_EXTRA_CONFIGURE_ARGS`, `TERMUX_PKG_BUILD_IN_SRC`
+- `termux_step_*` functions only when the default build steps are not enough
 
-#### Using Packages in the Terminal
-
-Once installed, these packages provide:
-
-- **htop**: Interactive process viewer with tree view, colorized output, and kill capabilities
-- **wget**: Non-interactive network retriever for downloading files via HTTP/HTTPS
-- **jq**: Lightweight and flexible command-line JSON processor for API data extraction
+The build system sets `$TERMUX_PREFIX` and the target architecture; recipes do
+not pass `--prefix=/usr` themselves. `ferrux-packages/packages/bottom/build.sh`
+is the reference in this repository, and the fork's `packages/` tree has many
+more examples.
 
 #### CI Integration
 
 The ferrux-packages CI (`.github/workflows/ferrux-packages.yml`) will:
-1. Build these packages from an empty prefix
+1. Build the packages listed in `ferrux/packages.txt` from an empty prefix
 2. Publish the updated apt repositories (`repo-aarch64` and `repo-x86_64`)
 3. Generate new bootstrap images if needed
 4. Sign packages with the dedicated RSA 4096 signing key
 
-**Note**: Full build and publishing requires running the ferrux-packages CI workflow on the `FerraStack/ferrux-packages` repository. The build scripts created here are ready for when the CI is triggered.
+**Note**: Building and publishing requires running that CI on
+`FerraStack/ferrux-packages`. A recipe staged here (currently only
+`ferrux-packages/packages/bottom/build.sh`) must be moved there before it can
+be published.
 
 ### Android Development Environment Packages
 
-The following packages enable native Android development in the Ferrux terminal:
+Termux package names for Android development inside the terminal:
 
-| Package | Version | Purpose | Build Script |
-|---------|---------|---------|-------------|
-| `python3` | 3.12.1 | Python 3 scripting, tools, and automation | `ferrux-packages/packages/python3/build.sh` |
-| `openjdk` | 21.0.9+10 | Java Development Kit for Android SDK tools | `ferrux-packages/packages/openjdk/build.sh` |
-| `cmake` | 3.29.0 | CMake build system (used by Android NDK) | `ferrux-packages/packages/cmake/build.sh` |
-| `ninja` | 1.11.1 | Build system (used by Android NDK builds) | `ferrux-packages/packages/ninja/build.sh` |
-
-#### How to Install Android Development Packages
+| Package | Purpose |
+|---------|---------|
+| `python` / `python-pip` | Python 3 scripting and automation |
+| `openjdk-21` | JDK for Android SDK tools and Gradle builds |
+| `cmake` | CMake for NDK native builds |
+| `ninja` | Fast native builds |
+| `clang` | C/C++ toolchain used by the NDK |
 
 ```bash
-# Update package lists
 pkg update && pkg upgrade
-
-# Install Android development toolchain
-pkg install python3    # Python 3 for scripts and automation
-pkg install openjdk    # Java JDK for Android SDK build tools
-pkg install cmake      # CMake build system for NDK native builds
-pkg install ninja      # Ninja build system for faster Android builds
-
-# Verify installations
-which python3
-python3 --version
-which openjdk
+pkg install python python-pip openjdk-21 cmake ninja clang
+python --version
 java -version
-which cmake
 cmake --version
-which ninja
 ninja --version
 ```
 
-#### Android Development Use Cases
-
-- **Python3**: Write automation scripts, adb shell scripts, terminal-based tools
-- **OpenJDK**: Run Android SDK tools (`adb`, `fastboot`, `apkanalyzer`), build Gradle-based projects
-- **CMake**: Build native C/C++ code for Android via `ndk-build` or CMake integration
-- **Ninja**: Faster build alternative to Make for Android native libraries
-
-#### Verifying the Android Environment
-
-After installing these packages, you can set up a basic Android development environment:
-
-```bash
-# Check Android SDK tools are accessible
-adb version
-fastboot version
-
-# Use Python for automation
-python3 -c "import subprocess; result = subprocess.run(['adb', 'devices'], capture_output=True)"
-print(result.stdout.decode())
-
-# Compile C code with CMake for Android
-cmake --version
-# Build with Ninja
-ninja --version
-```
-
-#### CI Integration for Android Development
-
-The ferrux-packages CI will:
-1. Build these packages from an empty prefix (aarch64 and x86_62 matrices)
-2. Publish the updated apt repositories
-3. Generate updated bootstrap images if the package set changes
-4. Sign packages with the dedicated RSA 4096 signing key (`FERRUX_APT_SIGNING_KEY`)
-
-**Note**: Full build and publishing requires running the ferrux-packages CI workflow on the `FerraStack/ferrux-packages` repository. The build scripts created here are ready for when the CI is triggered.
-
-### opencode CLI v2 Support Packages
-
-[Additional packages for opencode CLI v2 integration would be added here following the same format]
+`adb` and `fastboot` are not Termux packages; run those on the host, not in
+the terminal. See "Package Names to Use" above for the rest of the renames.
 
 ### Custom Repositories
 
-The ferrux system supports custom package repositories beyond the default ferrux-packages. One such custom repository is **termuxvoid**, which provides additional packages for enhancing the Ferrux terminal experience.
+termuxvoid is a secondary package channel for the Ferrux terminal, useful for
+packages the default channel does not ship.
 
-#### termuxvoid Custom Repository
+- **Package list**: `ferrux-packages/termuxvoid/ferrux/packages.txt`
+- **Recipes**: `termuxvoid/packages/<name>/build.sh` in
+  `FerraStack/ferrux-packages`, in termux-packages format
+- **Names**: all entries are ordinary Termux package names; the fork builds the
+  ones it has recipes for
+- **CI**: `FerraStack/ferrux-packages` workflow, signed with
+  `TERMUXVOID_APT_SIGNING_KEY` (separate from the default channel key)
 
-- **Repository**: termuxvoid (community-driven package repository)
-- **Package list**: `termuxvoid/ferrux/packages.txt` (50+ development packages)
-- **Purpose**: Additional packages not included in the default ferrux-packages repository
-- **Build scripts**: Located at `termuxvoid/packages/<name>/build.sh`
-- **CI**: Custom GitHub Actions workflow for building and publishing packages
-
-##### termuxvoid Build Scripts
-
-| Package | Version | Source | Notes |
-|---------|---------|--------|-------|
-| `git` | 2.41.0 | kernel.org source tarball | Built from source; `make configure` then `./configure` |
-| `go` | 1.22.0 | Official Go ARM64 tarball | Installed under `/usr/local/lib/go`, symlinked into `/usr/local/bin` |
-| `neovim` | 0.11.4 | Official Neovim ARM64 release | Also built by the `ferrux` channel; keep both pins in sync |
-| `nodejs` | 22.4.0 | Official Node.js ARM64 tarball | Installs `node`, `npm` and `npx` |
-| `rust` | 1.77.0 | Official Rust ARM64 dist | `install.sh --prefix=/usr/local` |
-
-##### Available Packages (termuxvoid/ferrux/packages.txt)
-
-The termuxvoid repository includes 50+ packages categorized as:
-
-- **Core development**: git, build-essential, cmake, make, python3, gcc, gfortran
-- **Programming languages**: nodejs, npm, go, rust
-- **Text editors**: neovim, emacs
-- **Utilities**: curl, wget, htop, tree, jq, rsync, p7zip
-- **Android development**: android-sdk, android-ndk, adb, fastboot
-- **Termux specific**: termux-api, termux-tools, termux-exec
-- **Fonts and display**: fontconfig, freetype, fontconfig-infinality
-- **System tools**: procps, util-linux, diffutils, patch
-- **Python packages**: pip, numpy, scipy, matplotlib
-- **Development libraries**: libssl-dev, libcrypto-dev, zlib1g-dev, libffi-dev
-- **Network tools**: ssh, scp, telnet
-- **Security**: gpg,gnupg, openssl
-- **Graphics and display**: xorg, wayland, mesa-dri-drivers
-- **Sound**: pulseaudio, alsa-utils
-- **Compression**: unrar, zip, unzip
-- **Database**: sqlite, redis
-
-##### How to Use termuxvoid Packages
+Install packages the same way as the default channel:
 
 ```bash
-# Add termuxvoid repository (if not already configured)
-# The repository sources are typically added during initial setup
-
-# Install packages from termuxvoid
-pkg install git       # Version control
-pkg install neovim    # Terminal text editor
-pkg install python3   # Python 3 for scripts
-pkg install cmake     # CMake build system
-pkg install nodejs    # Node.js runtime
-pkg install go        # Go programming language
-pkg install rust      # Rust programming language
-
-# Full development suite
-pkg install git-delta  # Beautified git diff
-pkg install tree       # Directory tree viewer
-pkg install htop       # Process monitor
-pkg install jq         # JSON processor
-pkg install rsync      # File synchronization
-pkg install p7zip      # Archive handler
-
-# Android development tools
-pkg install android-sdk    # Android SDK
-pkg install android-ndk   # Android NDK
-pkg install adb            # Android debug bridge
-pkg install fastboot       # Fastboot tool
-
-# Sound and graphics
-pkg install pulseaudio  # Sound server
-pkg install xorg        # X Window System
-
-# Python scientific packages
-pkg install numpy       # Numerical computing
-pkg install scipy       # Scientific computing
-pkg install matplotlib  # Data visualization
+pkg update && pkg upgrade
+pkg install nodejs golang rust neovim emacs rsync 7zip
+pkg install python-numpy python-scipy matplotlib
 ```
 
-##### CI Integration for termuxvoid
-
-The termuxvoid custom repository uses a similar CI process to ferrux-packages:
-
-1. **Build segments**: Matrix builds over aarch64 and x86_64
-2. **Package building**: Each package built from empty prefix with dependencies
-3. **Repository publishing**: Published as custom apt repositories
-4. **Bootstrap generation**: Updated bootstrap images if package set changes
-5. **Signing**: Uses dedicated signing key (separate from ferrux-packages)
-
-##### Adding a New Package to termuxvoid
-
-1. **Add package name** to `termuxvoid/ferrux/packages.txt`
-2. **Create build recipe** at `termuxvoid/packages/<name>/build.sh` following termux-packages conventions
-3. **Ensure dependencies** are declared and available
-4. **Run the termuxvoid CI** to build and publish the updated repository
-5. **Test in Ferrux terminal**: `pkg install <name>` and verify functionality
-
-#### GitHub Actions for Package Building (termuxvoid)
-
-The termuxvoid CI workflow follows the same pattern as ferrux-packages:
-
-1. **Restore published debs** (`termuxvoid/fetch-repo.sh`)
-2. **Build missing packages** + dependencies one at a time (`build-package.sh`)
-3. **Publish the repo** (`termuxvoid/publish-repo.sh`)
-4. **Stop condition**: after 5h 15min (cold build gets ~16h across segments)
-5. **Later runs**: only rebuild what changed
-6. **Bootstrap generation**: `scripts/generate-bootstraps.sh` assembles `bootstrap-<arch>.zip` from published repo
-7. **Signing**: RSA 4096 key; private key only as Actions secret `TERMUXVOID_APT_SIGNING_KEY`
-8. **Publish bootstrap**: new `bootstrap-YYYY.MM.DD-rN` release + bump pin
+The complete, current list is `ferrux-packages/termuxvoid/ferrux/packages.txt`.
+Do not add `python3`, `pip`, `gcc`, `p7zip`, `gpg`, `ssh`, `xorg` or
+`android-sdk`: those are not Termux package names. Use the names in the rename
+table above (`python`, `python-pip`, `clang`, `7zip`, `gnupg`, `openssh`,
+`libwayland`).
 
 ### GitHub Actions for Package Building (ferrux-packages)
 
-The packages CI runs on `ubuntu-latest` with 3 chained build segments (matrix aarch64 + x86_64):
+The packages CI runs on `ubuntu-latest` with 3 chained build segments (matrix
+aarch64 + x86_64):
 
 1. **Restore published debs** (`ferrux/fetch-repo.sh`)
 2. **Build missing packages** + dependencies one at a time (`build-package.sh`)
 3. **Publish the repo** (`publish-repo.sh`)
 4. **Stop condition**: after 5h 15min (cold build gets ~16h across segments)
 5. **Later runs**: only rebuild what changed
-6. **Bootstrap generation**: `scripts/generate-bootstraps.sh` assembles `bootstrap-<arch>.zip` from published repo
-7. **Signing**: RSA 4096 key; private key only as Actions secret `FERRUX_APT_SIGNING_KEY`
+6. **Bootstrap generation**: `scripts/generate-bootstraps.sh` assembles
+   `bootstrap-<arch>.zip` from the published repo
+7. **Signing**: RSA 4096 key; private key only as Actions secret
+   `FERRUX_APT_SIGNING_KEY`
 8. **Publish bootstrap**: new `bootstrap-YYYY.MM.DD-rN` release + bump pin
 
 ## GitHub Actions for Linux Environment Utilization
@@ -688,8 +562,8 @@ The repository uses GitHub Actions extensively to utilize the Linux environment 
 
 **Runs on**: `ubuntu-latest` (pushes and PRs touching `ferrux-packages/**`, plus `workflow_dispatch`)
 
-- **Purpose**: Static validation of every package `build.sh` before the package CI spends hours building it
-- **Checks**: required fields (`pkgname`, `pkgver`, `pkgrel`, `targetarch`, `source`, `hash`, `build()`), `pkgname` matches its directory, `bash -n` syntax, `shellcheck --severity=error`, and presence in the matching `packages.txt`
+- **Purpose**: Static validation of every staged recipe `build.sh` before the package CI spends hours building it
+- **Checks**: required `TERMUX_PKG_*` metadata, a 64-hex `TERMUX_PKG_SHA256`, `bash -n` syntax, `shellcheck --severity=error`, and presence in the matching `packages.txt`
 - **Channels**: `ferrux-packages/packages` + `ferrux/packages.txt`; `ferrux-packages/termuxvoid/packages` + `termuxvoid/ferrux/packages.txt`
 - **Utilization**: no SDK or device needed; the job finishes in about a minute
 
@@ -697,8 +571,8 @@ The repository uses GitHub Actions extensively to utilize the Linux environment 
 
 **Runs on**: `ubuntu-latest` (Mondays 03:00 UTC, plus `workflow_dispatch`)
 
-- **Purpose**: Re-download every declared `source` archive and compare its SHA-256 with the `hash` in `build.sh`
-- **Matrix**: one job per package directory (currently 31), `fail-fast: false` so every failure is reported
+- **Purpose**: Re-download each `TERMUX_PKG_SRCURL` archive and compare its SHA-256 with `TERMUX_PKG_SHA256` in `build.sh`
+- **Matrix**: one job per staged recipe directory (currently 1: `bottom`), `fail-fast: false` so every failure is reported
 - **Why**: catches placeholder checksums, upstream re-uploads and stale pins without running a full package build
 - **Utilization**: downloads happen only on the runner; nothing is cached, published or written back
 
@@ -820,200 +694,86 @@ When adding a new package to ferrux-packages:
 - `rustfmt.toml` — Rust formatting configuration
 ## Quick-Start Guide for Ferrux Development Environment
 
+Run these commands inside a release Ferrux terminal (applicationId `dev.ferrux`).
+Debug builds (`dev.ferrux.debug`) have no Linux environment and cannot use
+`pkg`.
+
 ### First-Time Setup
 
 ```bash
-# 1. Update package lists
 pkg update && pkg upgrade
-
-# 2. Install essential development packages
-# Code management
-pkg install git-delta    # Beautified git diff
-
-# Text editing
-pkg install neovim       # Powerful terminal editor
-
-# Android development toolchain
-pkg install python3      # Python 3 for scripts/automation
-pkg install openjdk      # Java JDK for Android SDK tools
-pkg install cmake        # CMake build system for NDK native builds
-pkg install ninja        # Ninja build system for faster compiles
-
-# Productivity tools
-pkg install tree         # Directory tree viewer
-pkg install htop         # Process monitor
-pkg install wget         # HTTP download client
-pkg install jq           # JSON processor for API work
-
-# Optional: termuxvoid custom repository packages
-pkg install go           # Go programming language
-pkg install rust         # Rust programming language
-pkg install nodejs       # Node.js runtime
-
-# 3. Verify installation
-which git-delta && git-delta --version
-which neovim && neovim --version
-which python3 && python3 --version
-java -version
-which cmake && cmake --version
-which ninja && ninja --version
-which gfortran
-which npm
-which debugpy
-which go && go version
-which rust && rustc --version
-which nodejs && node --version
-which eza && eza --version
-which bat && bat --version
-which fzf && fzf --version
-which zoxide && zoxide --version
-which lazygit && lazygit --version
-which btm && btm --version
-which starship && starship --version
-which dust && dust --version
-which procs && procs --version
-which ripgrep && ripgrep --version
-which fd && fd --version
+pkg install git-delta neovim tree htop wget jq
+pkg install python python-pip openjdk-21 cmake ninja clang
+pkg install eza bat fzf zoxide lazygit starship dust procs ripgrep fd
 ```
 
-### Essential Package Installation Priority
-
-| Priority | Packages | Purpose |
-|----------|----------|---------|
-| **1** | git-delta, make, tree | Code management & visualization |
-| **2** | neovim, pip | Editing & Python packages |
-| **3** | python3, openjdk, cmake | Android development foundation |
-| **4** | cmake, ninja | Native C/C++ builds for Android |
-| **5** | htop, wget, jq | System monitoring & networking |
-| **6** | eza, bat, fzf, zoxide | Modern CLI productivity tools |
-| **7** | lazygit, btm, starship, dust, procs | Advanced terminal utilities |
-| **8** | ripgrep, fd | Fast search & file finding |
-
-### Verifying the Development Environment
+The termuxvoid channel adds `nodejs`, `golang`, `rust`, `emacs` and the
+Python scientific stack:
 
 ```bash
-# Check all key tools are available
-echo "=== Code Tools ==="
-which git-delta && git-delta --version
-which gfortran
-which npm
-which debugpy && neovim --version
+pkg install nodejs golang rust emacs
+pkg install python-numpy python-scipy matplotlib
+```
 
-echo "=== Android NDK Toolchain ==="
-python3 --version
+### Verify
+
+```bash
+which git-delta nvim tree htop wget jq
+which python pip java cmake ninja clang
+which eza bat fzf zoxide lazygit starship dust procs rg fd
+git-delta --version
+nvim --version
+python --version
 java -version
-which cmake && cmake --version
-which ninja && ninja --version
-
-echo "=== Programming Languages ==="
-which go && go version
-which rust && rustc --version
-which nodejs && node --version
-
-echo "=== Productivity Tools ==="
-which htop && htop --version
-which wget && wget --version
-which jq && jq --version --json '{}'
+cmake --version
+ninja --version
 ```
 
 ### Common Development Workflows
 
-#### Android NDK Native Development
+#### Android NDK native builds
+
+`cmake`, `ninja` and `clang` come from `pkg`; the Android SDK and NDK
+themselves are host tools, not terminal packages.
 
 ```bash
-# Setup NDK build environment
-pkg install cmake ninja openjdk python3
-
-# Build native C code for Android
-cmake -B build -DCMAKE_TOOLCHAIN_FILE=../android/cmake/android.toolchain.cmake \
-      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 \
-      ../src
-
-# Build with Ninja
+cmake -B build \
+      -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 ../src
 cmake --build build
-
-# Install to device
-adb install -r build/your-app-debug.apk
 ```
 
-#### Python Scripting Environment
+#### Python scripting
 
 ```bash
-# Install Python packages
-pip install numpy scipy matplotlib requests
-
-# Verify setup
-python3 -c "import numpy; print('NumPy version:', numpy.__version__)"
-python3 -c "import requests; r = requests.get('https://api.github.com'); print('GitHub API status:', r.status_code)"
+pip install requests
+python -c "import numpy; print(numpy.__version__)"
 ```
 
-#### Cross-Compilation Workflow
+#### Cross-compilation
 
 ```bash
-# Setup cross-compilation toolchain
-pkg install go rust cmake ninja
-
-# Build Go program for Android
+pkg install golang rust clang cmake ninja
 go build -o myapp main.go
-
-# Or build Rust program
 rustc main.rs -o myapp
-
-# Deploy to device
-adb push myapp /data/local/tmp/
-adb shell chmod +x /data/local/tmp/myapp
-adb shell /data/local/tmp/myapp
 ```
 
-### Package Installation Priority Order
-
-| Priority | Packages | Purpose |
-|----------|----------|---------|
-| **1** | git-delta, make, tree | Code management & visualization |
-| **2** | neovim, pip | Editing & Python packages |
-| **3** | python3, openjdk, cmake | Android development foundation |
-| **4** | cmake, ninja | Native C/C++ builds for Android |
-| **5** | htop, wget, jq | System monitoring & networking |
-
-### Troubleshooting Guide
+### Troubleshooting
 
 | Issue | Fix |
 |-------|-----|
-| **pkg install fails** | Run `pkg update && pkg upgrade` |
-| **command not found** | Run `hash -r` or restart the termux session |
-| **build.sh fails** | Check for syntax errors, ensure dependencies are declared |
-| **package conflicts** | Run `pkg remove <conflicting>` then reinstall |
-| **permission denied** | Ensure termux-api is installed: `pkg install termux-api` |
-| **source not found** | Verify the URL in build.sh is correct and accessible |
-| **checksum mismatch** | Update the hash in build.sh with the correct value |
-
-### Common Setup Errors
-
-| Error | Resolution |
-|-------|------------|
-| **termux-api not found** | Install with: `pkg install termux-api` |
-| **build tools not found** | Install Android SDK: `pkg install android-sdk` |
-| **cmake not found** | Install with: `pkg install cmake` |
-| **git not found** | Already in bootstrap: `git` |
-| **neovim not found** | Rebuild or reinstall: `pkg install neovim` |
+| `pkg: inaccessible or not found` | Use a release or emulator-test APK; debug builds have no bootstrap |
+| `pkg install` fails | Run `pkg update && pkg upgrade` |
+| command not found after install | Run `hash -r` or open a new session |
+| package conflicts | `pkg remove <name>` then reinstall |
+| checksum mismatch | Fix `TERMUX_PKG_SHA256`; `package-verify` catches stale pins weekly |
+| build.sh fails | Check `bash -n`, `shellcheck`, and the required `TERMUX_PKG_*` fields |
 
 ### Development Workflow Best Practices
 
-1. **Always run `pkg update && pkg upgrade`** before installing new packages
-2. **Verify build scripts** have proper `pkgname`, `pkgver`, `pkgrel`, `targetarch`, `source`, `hash`, and `build()` fields
-3. **Test packages in the emulator** before considering them complete
-4. **Document new packages** in `packages.txt` and `AGENTS.md`
-5. **Enhance GitHub Actions** to test packages in the CI pipeline
-
-### Migrating from Default ferrux-packages to termuxvoid
-
-```bash
-# The termuxvoid repository provides additional packages not in the default ferrux-packages
-# To use termuxvoid packages, ensure the repository is configured in your termux environment
-
-# Install termuxvoid packages:
-pkg install git     # From termuxvoid
-pkg install go      # From termuxvoid
-pkg install rust    # From termuxvoid
-
-# Or install the full development suite:
+1. Run `pkg update && pkg upgrade` before installing new packages
+2. Add new names to the matching `packages.txt`
+3. Validate recipes with the rules `.github/workflows/package-lint.yml` uses
+   (`TERMUX_PKG_*` fields, 64-hex SHA-256, `bash -n`, shellcheck)
+4. Build and publish through the `FerraStack/ferrux-packages` CI
+5. Test the package in the emulator job before release

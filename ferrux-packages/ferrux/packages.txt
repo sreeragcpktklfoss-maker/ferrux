@@ -1,5 +1,8 @@
-# ferrux/packages.txt - Initial package list for Ferrux terminal
-# See docs/PACKAGES.md for packaging system overview
+# ferrux/packages.txt - packages built for the Ferrux apt repository
+# Recipes live in FerraStack/ferrux-packages/packages/<name>/build.sh (termux-packages
+# format). This file lists the subset Ferrux requests; dependencies are added in
+# build order by that repository's ferrux/buildorder.sh.
+# Only names that have a recipe there belong here.
 
 # Bootstrap packages (already included in bootstrap)
 apt
@@ -26,27 +29,25 @@ python
 vim
 openssh
 
-# Android development environment packages
-python3
-openjdk
+# Android development
+openjdk-21
 cmake
 ninja
 
-# Newly added development packages
+# Development tools
 git-delta
 make
 tree
+python-pip
+nodejs
+rust
 
-# Editor and language support packages
+# Editor and language support
 neovim
-pip
 ripgrep
 fd
-gfortran
-npm
-debugpy
 
-# Modern CLI tools (pre-built binaries)
+# Modern CLI tools
 eza
 bat
 fzf

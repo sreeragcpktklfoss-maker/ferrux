@@ -1,18 +1,17 @@
-# termuxvoid custom repository - package list (enhanced)
-# This repository provides additional packages for Ferrux terminal enhancement
+# termuxvoid custom repository - package list
+# Names must match a Termux package or a recipe in FerraStack/ferrux-packages.
 
 # Core development
 git
 build-essential
 cmake
 make
-python3
-gcc
-gfortran
+python
+clang
 
 # Programming languages
 nodejs
-go
+golang
 rust
 
 # Text editors
@@ -26,13 +25,7 @@ htop
 tree
 jq
 rsync
-p7zip
-
-# Android development
-android-sdk
-android-ndk
-adb
-fastboot
+7zip
 
 # Termux specific
 termux-api
@@ -50,32 +43,27 @@ diffutils
 patch
 
 # Python packages
-pip
-numpy
-scipy
+python-pip
+python-numpy
+python-scipy
 matplotlib
 
 # Development libraries
-libssl-dev
-libcrypto-dev
-zlib1g-dev
-libffi-dev
-readline-dev
+openssl
+zlib
+libffi
+readline
 
 # Network tools
-ssh
-scp
-telnet
+openssh
+inetutils
 
 # Security
-gpg
 gnupg
-openssl
 
 # Graphics and display
-xorg
-wayland
-mesa-dri-drivers
+libwayland
+mesa
 
 # Sound
 pulseaudio
@@ -94,8 +82,4 @@ redis
 php
 
 # Haskell
-haskell
-
-# Miscellaneous
-unzip
-p7zip
+ghc

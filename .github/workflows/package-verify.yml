@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Weekly (and on demand): download every package source archive and check its
-# SHA-256 against the hash recorded in build.sh. This is the guard against
+# SHA-256 against TERMUX_PKG_SHA256 in build.sh. This is the guard against
 # placeholder or stale checksums; it does not build packages.
 name: Package source verification
 
@@ -32,12 +32,14 @@ jobs:
         id: list
         run: |
           packages=$(find ferrux-packages/packages ferrux-packages/termuxvoid/packages \
-            -mindepth 1 -maxdepth 1 -type d -printf '%p\n' | sort | jq -R -s -c 'split("\n")[:-1]')
+            -mindepth 1 -maxdepth 1 -type d -printf '%p\n' 2>/dev/null | sort | jq -R -s -c 'split("\n")[:-1]')
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "will verify: $packages"
 
   verify:
     name: Verify ${{ matrix.package }}
     needs: list
+    if: needs.list.outputs.packages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -48,26 +50,31 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: Verify source archives and checksums
+      - name: Verify source archive and checksum
         run: |
           set -euo pipefail
           script="${{ matrix.package }}/build.sh"
-          mapfile -t urls < <(sed -n '/^source=(/,/^)/p' "$script" | grep -oE '"[^"]+"' | tr -d '"')
-          mapfile -t hashes < <(sed -n '/^hash=(/,/^)/p' "$script" | grep -oE 'sha256:[0-9a-f]{64}' | cut -d: -f2)
-          if [ "${#urls[@]}" -eq 0 ] || [ "${#urls[@]}" -ne "${#hashes[@]}" ]; then
-            echo "::error file=$script::expected one sha256 per source URL (got ${#urls[@]} URLs and ${#hashes[@]} hashes)"
+          unquote() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p" "$2" | head -n1; }
+          version=$(unquote TERMUX_PKG_VERSION "$script")
+          url=$(unquote TERMUX_PKG_SRCURL "$script")
+          expected=$(unquote TERMUX_PKG_SHA256 "$script")
+          if [ -z "$version" ] || [ -z "$url" ] || [ -z "$expected" ]; then
+            echo "::error file=$script::could not read TERMUX_PKG_VERSION, TERMUX_PKG_SRCURL and TERMUX_PKG_SHA256"
             exit 1
           fi
-          for i in "${!urls[@]}"; do
-            url="${urls[$i]}"
-            expected="${hashes[$i]}"
-            echo "Downloading $url"
-            actual=$(curl -fsSL --retry 3 --retry-delay 5 "$url" | sha256sum | cut -d' ' -f1)
-            echo "expected: $expected"
-            echo "actual:   $actual"
-            if [ "$actual" != "$expected" ]; then
-              echo "::error file=$script::checksum mismatch for $url"
-              exit 1
-            fi
-          done
-          echo "Verified ${#urls[@]} source archive(s) for ${{ matrix.package }}"
+          # Termux recipes usually interpolate the version into the URL.
+          token='${TERMUX_PKG_VERSION}'
+          url=${url//$token/$version}
+          # Some recipes use the unbraced form.
+          token='$TERMUX_PKG_VERSION'
+          url=${url//$token/$version}
+          echo "version:  $version"
+          echo "download: $url"
+          echo "expected: $expected"
+          actual=$(curl -fsSL --retry 3 --retry-delay 5 "$url" | sha256sum | cut -d' ' -f1)
+          echo "actual:   $actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error file=$script::checksum mismatch for $url"
+            exit 1
+          fi
+          echo "Verified ${{ matrix.package }} $version"

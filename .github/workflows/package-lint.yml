@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# Validates the package build scripts under ferrux-packages/ (ferrux and
-# termuxvoid channels). No device, no SDK: this is a fast static check that
-# catches missing fields, name mismatches, syntax errors and packages that
-# forgot to land in packages.txt.
+# Validates the pending package recipes under ferrux-packages/ before they are
+# copied to FerraStack/ferrux-packages (termux-packages format). No device, no
+# SDK: a fast static check for missing metadata, syntax errors and packages
+# that are missing from packages.txt.
 name: Package lint
 
 on:
@@ -42,27 +42,35 @@ jobs:
       - name: Validate build scripts
         run: |
           set -uo pipefail
+          shopt -s nullglob
           fail=0
           check_channel() {
             root="$1"
             list="$2"
+            [ -d "$root" ] || return 0
             for dir in "$root"/*/; do
               name=$(basename "$dir")
-              script="$dir/build.sh"
+              script="${dir}build.sh"
               if [ ! -f "$script" ]; then
                 echo "::error file=$script::missing build.sh for package '$name'"
                 fail=1
                 continue
               fi
-              for field in 'pkgname=' 'pkgver=' 'pkgrel=' 'targetarch=' 'source=(' 'hash=(' 'build()'; do
-                if ! grep -qF -- "$field" "$script"; then
+              for field in \
+                'TERMUX_PKG_HOMEPAGE=' \
+                'TERMUX_PKG_DESCRIPTION=' \
+                'TERMUX_PKG_LICENSE=' \
+                'TERMUX_PKG_MAINTAINER=' \
+                'TERMUX_PKG_VERSION=' \
+                'TERMUX_PKG_SRCURL' \
+                'TERMUX_PKG_SHA256'; do
+                if ! grep -q -- "$field" "$script"; then
                   echo "::error file=$script::missing required field '$field'"
                   fail=1
                 fi
               done
-              declared=$(grep -m1 '^pkgname=' "$script" | cut -d= -f2-)
-              if [ "$declared" != "$name" ]; then
-                echo "::error file=$script::pkgname '$declared' does not match directory '$name'"
+              if ! grep -qE '^TERMUX_PKG_SHA256="?[0-9a-f]{64}"?$' "$script"; then
+                echo "::error file=$script::TERMUX_PKG_SHA256 is not a single 64-character hex digest"
                 fail=1
               fi
               if ! bash -n "$script"; then

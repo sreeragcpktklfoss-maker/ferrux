@@ -1,21 +1,17 @@
-# Termux packages build script
-# Maintainer: Ferrux Project <ferrux@ferra.stack>
-pkgname=bottom
-pkgver=0.15.0
-pkgrel=1
-targetarch=arm64
-source=(
-    "https://github.com/ClementTsang/bottom/releases/download/0.15.0/bottom_aarch64-unknown-linux-gnu.tar.gz"
-)
-hash=(
-    "sha256:7ad2dc4db2469cc1a5b6071fa59cdf2d7c76e2c44f7582e5d9b95b6d9a4b414a"
-)
-build() {
-    cd "${source_dir}"
-    cp btm /usr/local/bin/btm
-    chmod +x /usr/local/bin/btm
-    # Generate shell completions
-    ./btm --gen-completion bash > /usr/local/share/bash-completion/completions/btm 2>/dev/null || true
-    ./btm --gen-completion zsh > /usr/local/share/zsh/site-functions/_btm 2>/dev/null || true
-    ./btm --gen-completion fish > /usr/local/share/fish/vendor_completions.d/btm.fish 2>/dev/null || true
+TERMUX_PKG_HOMEPAGE=https://clementtsang.github.io/bottom/
+TERMUX_PKG_DESCRIPTION="A cross-platform graphical process/system monitor for the terminal"
+TERMUX_PKG_LICENSE="MIT"
+TERMUX_PKG_MAINTAINER="@ferrux"
+TERMUX_PKG_VERSION="0.15.0"
+TERMUX_PKG_SRCURL=https://github.com/ClementTsang/bottom/archive/refs/tags/${TERMUX_PKG_VERSION}.tar.gz
+TERMUX_PKG_SHA256=9b38fd551ef9e67bb8dc09a658e7c9594913fc5c43154f264d5b776416ad1c4d
+TERMUX_PKG_AUTO_UPDATE=true
+TERMUX_PKG_BUILD_IN_SRC=true
+# Battery, NVIDIA and ZFS are desktop-only; the default "deploy" feature
+# pulls in native probes that are not useful on Android. The fork's default
+# cargo install step passes this to cargo (same pattern as starship).
+TERMUX_PKG_EXTRA_CONFIGURE_ARGS="--no-default-features"
+
+termux_step_pre_configure() {
+	termux_setup_rust
 }
