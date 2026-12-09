@@ -1,0 +1,76 @@
+name: Build glibc runtime for Ferrux (dev.ferrux)
+
+on:
+  workflow_dispatch:
+    inputs:
+      glibc_version:
+        description: 'glibc version to build'
+        required: true
+        default: '2.39'
+      package_name:
+        description: 'Android applicationId'
+        required: true
+        default: 'dev.ferrux'
+
+jobs:
+  build-glibc-aarch64:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install cross-compilation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            gcc-aarch64-linux-gnu \
+            g++-aarch64-linux-gnu \
+            bison \
+            gawk \
+            python3 \
+            texinfo \
+            curl \
+            xz-utils
+
+      - name: Download and extract glibc
+        run: |
+          mkdir -p "$RUNNER_TEMP/glibc-src"
+          cd "$RUNNER_TEMP/glibc-src"
+          curl -fLO "https://gnu.org{{ github.event.inputs.glibc_version || '2.39' }}.tar.xz"
+          tar -xf "glibc-${{ github.event.inputs.glibc_version || '2.39' }}.tar.xz"
+
+      - name: Configure and compile glibc
+        run: |
+          PKG="${{ github.event.inputs.package_name || 'dev.ferrux' }}"
+          VER="${{ github.event.inputs.glibc_version || '2.39' }}"
+          mkdir -p "$RUNNER_TEMP/glibc-build" "$RUNNER_TEMP/glibc-stage"
+          cd "$RUNNER_TEMP/glibc-build"
+
+          "$RUNNER_TEMP/glibc-src/glibc-${VER}/configure" \
+            --host=aarch64-linux-gnu \
+            --build=$("$RUNNER_TEMP/glibc-src/glibc-${VER}/scripts/config.guess") \
+            --prefix="/data/data/${PKG}/files/glibc" \
+            --disable-werror \
+            --enable-kernel=4.14 \
+            libc_cv_forced_unwind=yes \
+            libc_cv_c_cleanup=yes
+
+          make -j"$(nproc)"
+          make install DESTDIR="$RUNNER_TEMP/glibc-stage"
+
+      - name: Strip debug symbols and package tarball
+        run: |
+          PKG="${{ github.event.inputs.package_name || 'dev.ferrux' }}"
+          STAGE="$RUNNER_TEMP/glibc-stage/data/data/${PKG}/files"
+
+          # Strip debug symbols to shrink the archive from ~150MB to ~15MB
+          find "$STAGE/glibc/lib" -type f -name "*.so*" -exec aarch64-linux-gnu-strip --strip-unneeded {} + || true
+          find "$STAGE/glibc/bin" -type f -exec aarch64-linux-gnu-strip --strip-unneeded {} + || true
+
+          tar -czf "$RUNNER_TEMP/ferrux-glibc-aarch64.tar.gz" -C "$STAGE" glibc
+
+      - name: Upload ferrux-glibc-aarch64.tar.gz
+        uses: actions/upload-artifact@v4
+        with:
+          name: ferrux-glibc-aarch64
+          path: ${{ runner.temp }}/ferrux-glibc-aarch64.tar.gz
+          retention-days: 30
