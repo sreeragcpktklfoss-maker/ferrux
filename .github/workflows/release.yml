@@ -22,6 +22,10 @@ env:
 jobs:
   version:
     name: Validate release tag
+    # Only the canonical repository may cut releases: a fork's GITHUB_TOKEN
+    # cannot create the GitHub release and the ~45-minute build would be wasted.
+    # Every other job needs this one, so the guard skips the whole workflow.
+    if: github.repository == 'FerraStack/ferrux'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

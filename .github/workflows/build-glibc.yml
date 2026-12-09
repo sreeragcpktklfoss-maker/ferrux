@@ -12,9 +12,23 @@ on:
         required: true
         default: 'dev.ferrux'
 
+# Cross-compiles the glibc runtime the linker64 path needs, for both ABIs the
+# app ships (arm64-v8a devices and the x86_64 emulator). Manual dispatch only:
+# the tarball is uploaded as an artifact for the bootstrap packaging step.
 jobs:
-  build-glibc-aarch64:
+  build-glibc:
+    name: build-glibc (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            target: aarch64-linux-gnu
+            cross_packages: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          - arch: x86_64
+            target: x86_64-linux-gnu
+            cross_packages: gcc-x86-64-linux-gnu g++-x86-64-linux-gnu
 
     steps:
       - name: Install cross-compilation dependencies
@@ -22,8 +36,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential \
-            gcc-aarch64-linux-gnu \
-            g++-aarch64-linux-gnu \
+            ${{ matrix.cross_packages }} \
             bison \
             gawk \
             python3 \
@@ -33,12 +46,15 @@ jobs:
 
       - name: Download and extract glibc
         run: |
+          VER="${{ github.event.inputs.glibc_version || '2.39' }}"
           mkdir -p "$RUNNER_TEMP/glibc-src"
           cd "$RUNNER_TEMP/glibc-src"
-          curl -fLO "https://gnu.org{{ github.event.inputs.glibc_version || '2.39' }}.tar.xz"
-          tar -xf "glibc-${{ github.event.inputs.glibc_version || '2.39' }}.tar.xz"
+          curl -fLO "https://ftp.gnu.org/gnu/glibc/glibc-${VER}.tar.xz"
+          tar -xf "glibc-${VER}.tar.xz"
 
       - name: Configure and compile glibc
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           PKG="${{ github.event.inputs.package_name || 'dev.ferrux' }}"
           VER="${{ github.event.inputs.glibc_version || '2.39' }}"
@@ -46,7 +62,7 @@ jobs:
           cd "$RUNNER_TEMP/glibc-build"
 
           "$RUNNER_TEMP/glibc-src/glibc-${VER}/configure" \
-            --host=aarch64-linux-gnu \
+            --host="${TARGET}" \
             --build=$("$RUNNER_TEMP/glibc-src/glibc-${VER}/scripts/config.guess") \
             --prefix="/data/data/${PKG}/files/glibc" \
             --disable-werror \
@@ -58,19 +74,23 @@ jobs:
           make install DESTDIR="$RUNNER_TEMP/glibc-stage"
 
       - name: Strip debug symbols and package tarball
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           PKG="${{ github.event.inputs.package_name || 'dev.ferrux' }}"
+          ARCH="${{ matrix.arch }}"
           STAGE="$RUNNER_TEMP/glibc-stage/data/data/${PKG}/files"
 
-          # Strip debug symbols to shrink the archive from ~150MB to ~15MB
-          find "$STAGE/glibc/lib" -type f -name "*.so*" -exec aarch64-linux-gnu-strip --strip-unneeded {} + || true
-          find "$STAGE/glibc/bin" -type f -exec aarch64-linux-gnu-strip --strip-unneeded {} + || true
+          # Strip debug symbols to shrink the archive from ~150MB to ~15MB.
+          # Covers lib/ and lib64/ (x86_64) plus the helper binaries.
+          find "$STAGE/glibc" -type f \( -name "*.so*" -o -path "*/bin/*" \) \
+            -exec "${TARGET}-strip" --strip-unneeded {} + || true
 
-          tar -czf "$RUNNER_TEMP/ferrux-glibc-aarch64.tar.gz" -C "$STAGE" glibc
+          tar -czf "$RUNNER_TEMP/ferrux-glibc-${ARCH}.tar.gz" -C "$STAGE" glibc
 
-      - name: Upload ferrux-glibc-aarch64.tar.gz
-        uses: actions/upload-artifact@v4
+      - name: Upload ferrux-glibc-${{ matrix.arch }}.tar.gz
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ferrux-glibc-aarch64
-          path: ${{ runner.temp }}/ferrux-glibc-aarch64.tar.gz
+          name: ferrux-glibc-${{ matrix.arch }}
+          path: ${{ runner.temp }}/ferrux-glibc-${{ matrix.arch }}.tar.gz
           retention-days: 30
