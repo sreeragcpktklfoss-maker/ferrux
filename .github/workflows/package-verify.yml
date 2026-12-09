@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: Apache-2.0
+# Weekly (and on demand): download every package source archive and check its
+# SHA-256 against the hash recorded in build.sh. This is the guard against
+# placeholder or stale checksums; it does not build packages.
+name: Package source verification
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: package-verify
+  cancel-in-progress: false
+
+# Least privilege: downloads are public sources, nothing is written back.
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: List packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Collect package directories
+        id: list
+        run: |
+          packages=$(find ferrux-packages/packages ferrux-packages/termuxvoid/packages \
+            -mindepth 1 -maxdepth 1 -type d -printf '%p\n' | sort | jq -R -s -c 'split("\n")[:-1]')
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Verify ${{ matrix.package }}
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.list.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Verify source archives and checksums
+        run: |
+          set -euo pipefail
+          script="${{ matrix.package }}/build.sh"
+          mapfile -t urls < <(sed -n '/^source=(/,/^)/p' "$script" | grep -oE '"[^"]+"' | tr -d '"')
+          mapfile -t hashes < <(sed -n '/^hash=(/,/^)/p' "$script" | grep -oE 'sha256:[0-9a-f]{64}' | cut -d: -f2)
+          if [ "${#urls[@]}" -eq 0 ] || [ "${#urls[@]}" -ne "${#hashes[@]}" ]; then
+            echo "::error file=$script::expected one sha256 per source URL (got ${#urls[@]} URLs and ${#hashes[@]} hashes)"
+            exit 1
+          fi
+          for i in "${!urls[@]}"; do
+            url="${urls[$i]}"
+            expected="${hashes[$i]}"
+            echo "Downloading $url"
+            actual=$(curl -fsSL --retry 3 --retry-delay 5 "$url" | sha256sum | cut -d' ' -f1)
+            echo "expected: $expected"
+            echo "actual:   $actual"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error file=$script::checksum mismatch for $url"
+              exit 1
+            fi
+          done
+          echo "Verified ${#urls[@]} source archive(s) for ${{ matrix.package }}"

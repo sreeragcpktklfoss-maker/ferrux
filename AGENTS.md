@@ -325,8 +325,8 @@ The following packages have been added to the ferrux-packages system and are rea
 | `jq` | 1.7.1 | JSON processor for API work | Build script created at `ferrux-packages/packages/jq/build.sh` |
 | `git-delta` | 0.15.0 | Beautified git diff viewer | Build script created at `ferrux-packages/packages/git-delta/build.sh` |
 | `make` | 4.4.1 | GNU make build system | Build script created at `ferrux-packages/packages/make/build.sh` |
-| `tree` | 1.9.0 | Directory tree viewer | Build script created at `ferrux-packages/packages/tree/build.sh` |
-| `neovim` | 0.10.0 | Powerful terminal text editor | Build script created at `ferrux-packages/packages/neovim/build.sh` |
+| `tree` | 2.3.2 | Directory tree viewer | Build script created at `ferrux-packages/packages/tree/build.sh` |
+| `neovim` | 0.11.4 | Powerful terminal text editor | Build script created at `ferrux-packages/packages/neovim/build.sh` |
 | `pip` | 23.3.1 | Python package installer | Build script created at `ferrux-packages/packages/pip/build.sh` |
 | `gfortran` | 11.3.0 | Fortran compiler | Build script created at `ferrux-packages/packages/gfortran/build.sh` |
 | `npm` | 10.8.1 | Node.js package manager (bundled with Node.js 22.4.0) | Build script created at `ferrux-packages/packages/npm/build.sh` |
@@ -447,7 +447,7 @@ The following packages enable native Android development in the Ferrux terminal:
 | Package | Version | Purpose | Build Script |
 |---------|---------|---------|-------------|
 | `python3` | 3.12.1 | Python 3 scripting, tools, and automation | `ferrux-packages/packages/python3/build.sh` |
-| `openjdk` | 21.0.2 | Java Development Kit for Android SDK tools | `ferrux-packages/packages/openjdk/build.sh` |
+| `openjdk` | 21.0.9+10 | Java Development Kit for Android SDK tools | `ferrux-packages/packages/openjdk/build.sh` |
 | `cmake` | 3.29.0 | CMake build system (used by Android NDK) | `ferrux-packages/packages/cmake/build.sh` |
 | `ninja` | 1.11.1 | Build system (used by Android NDK builds) | `ferrux-packages/packages/ninja/build.sh` |
 
@@ -525,6 +525,16 @@ The ferrux system supports custom package repositories beyond the default ferrux
 - **Purpose**: Additional packages not included in the default ferrux-packages repository
 - **Build scripts**: Located at `termuxvoid/packages/<name>/build.sh`
 - **CI**: Custom GitHub Actions workflow for building and publishing packages
+
+##### termuxvoid Build Scripts
+
+| Package | Version | Source | Notes |
+|---------|---------|--------|-------|
+| `git` | 2.41.0 | kernel.org source tarball | Built from source; `make configure` then `./configure` |
+| `go` | 1.22.0 | Official Go ARM64 tarball | Installed under `/usr/local/lib/go`, symlinked into `/usr/local/bin` |
+| `neovim` | 0.11.4 | Official Neovim ARM64 release | Also built by the `ferrux` channel; keep both pins in sync |
+| `nodejs` | 22.4.0 | Official Node.js ARM64 tarball | Installs `node`, `npm` and `npx` |
+| `rust` | 1.77.0 | Official Rust ARM64 dist | `install.sh --prefix=/usr/local` |
 
 ##### Available Packages (termuxvoid/ferrux/packages.txt)
 
@@ -674,6 +684,24 @@ The repository uses GitHub Actions extensively to utilize the Linux environment 
 - **Utilization**: Provides glibc for the linker64 that Android uses to execute programs in the app data directory
 - **Output**: Uploads `ferrux-glibc-<arch>.tar.gz` as artifact
 
+### `.github/workflows/package-lint.yml` — Package Build Script Lint
+
+**Runs on**: `ubuntu-latest` (pushes and PRs touching `ferrux-packages/**`, plus `workflow_dispatch`)
+
+- **Purpose**: Static validation of every package `build.sh` before the package CI spends hours building it
+- **Checks**: required fields (`pkgname`, `pkgver`, `pkgrel`, `targetarch`, `source`, `hash`, `build()`), `pkgname` matches its directory, `bash -n` syntax, `shellcheck --severity=error`, and presence in the matching `packages.txt`
+- **Channels**: `ferrux-packages/packages` + `ferrux/packages.txt`; `ferrux-packages/termuxvoid/packages` + `termuxvoid/ferrux/packages.txt`
+- **Utilization**: no SDK or device needed; the job finishes in about a minute
+
+### `.github/workflows/package-verify.yml` — Package Source Verification
+
+**Runs on**: `ubuntu-latest` (Mondays 03:00 UTC, plus `workflow_dispatch`)
+
+- **Purpose**: Re-download every declared `source` archive and compare its SHA-256 with the `hash` in `build.sh`
+- **Matrix**: one job per package directory (currently 31), `fail-fast: false` so every failure is reported
+- **Why**: catches placeholder checksums, upstream re-uploads and stale pins without running a full package build
+- **Utilization**: downloads happen only on the runner; nothing is cached, published or written back
+
 ### Utilizing the Linux Environment: Best Practices
 
 1. **Use `ubuntu-latest` for all build/CI** - has necessary tools (cargo, gcc, make, Python, cargo-ndk)
@@ -773,8 +801,8 @@ When adding a new package to ferrux-packages:
 
 # 7. Update AGENTS.md if documenting the new package
 ```
-ENDOFGUIDE
-echo "AGENTS.md updated with package development and GitHub Actions guidance"
+
+## Key Files
 
 - `README.md` — overview, features, architecture diagram, building, CI
 - `CONTRIBUTING.md` — contributing guidelines, debug builds, emulator test APKs
@@ -783,6 +811,8 @@ echo "AGENTS.md updated with package development and GitHub Actions guidance"
 - `docs/PACKAGES.md` — available packages and package naming conventions
 - `docs/REUSE.md` — publishing guidelines for libraries
 - `.github/workflows/ci.yml` — full CI pipeline
+- `.github/workflows/package-lint.yml` — static validation of package build scripts
+- `.github/workflows/package-verify.yml` — weekly source checksum verification
 - `branding/icon/tools/test_verify.py` — icon vector verification script
 - `scripts/build-native.sh` — native library build script
 - `crates/ferrux-env/src/lib.rs` — layout constants and env building

@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+# Validates the package build scripts under ferrux-packages/ (ferrux and
+# termuxvoid channels). No device, no SDK: this is a fast static check that
+# catches missing fields, name mismatches, syntax errors and packages that
+# forgot to land in packages.txt.
+name: Package lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ferrux-packages/**
+      - .github/workflows/package-lint.yml
+  pull_request:
+    paths:
+      - ferrux-packages/**
+      - .github/workflows/package-lint.yml
+  workflow_dispatch:
+
+concurrency:
+  group: package-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: this workflow only reads the repository.
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Validate package build scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends shellcheck
+          shellcheck --version | head -n2
+      - name: Validate build scripts
+        run: |
+          set -uo pipefail
+          fail=0
+          check_channel() {
+            root="$1"
+            list="$2"
+            for dir in "$root"/*/; do
+              name=$(basename "$dir")
+              script="$dir/build.sh"
+              if [ ! -f "$script" ]; then
+                echo "::error file=$script::missing build.sh for package '$name'"
+                fail=1
+                continue
+              fi
+              for field in 'pkgname=' 'pkgver=' 'pkgrel=' 'targetarch=' 'source=(' 'hash=(' 'build()'; do
+                if ! grep -qF -- "$field" "$script"; then
+                  echo "::error file=$script::missing required field '$field'"
+                  fail=1
+                fi
+              done
+              declared=$(grep -m1 '^pkgname=' "$script" | cut -d= -f2-)
+              if [ "$declared" != "$name" ]; then
+                echo "::error file=$script::pkgname '$declared' does not match directory '$name'"
+                fail=1
+              fi
+              if ! bash -n "$script"; then
+                echo "::error file=$script::bash syntax error"
+                fail=1
+              fi
+              if ! shellcheck --severity=error --shell=bash "$script"; then
+                echo "::error file=$script::shellcheck reported errors"
+                fail=1
+              fi
+              if ! grep -qxF -- "$name" "$list"; then
+                echo "::error file=$list::package '$name' has a build script but is missing from packages.txt"
+                fail=1
+              fi
+            done
+          }
+          check_channel ferrux-packages/packages ferrux-packages/ferrux/packages.txt
+          check_channel ferrux-packages/termuxvoid/packages ferrux-packages/termuxvoid/ferrux/packages.txt
+          exit "$fail"
