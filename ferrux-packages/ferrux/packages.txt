@@ -40,6 +40,11 @@ tree
 # Editor and language support packages
 neovim
 pip
+ripgrep
+fd
+gfortran
+npm
+debugpy
 
 # Utility packages
 htop

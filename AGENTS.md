@@ -328,6 +328,9 @@ The following packages have been added to the ferrux-packages system and are rea
 | `tree` | 1.9.0 | Directory tree viewer | Build script created at `ferrux-packages/packages/tree/build.sh` |
 | `neovim` | 0.10.0 | Powerful terminal text editor | Build script created at `ferrux-packages/packages/neovim/build.sh` |
 | `pip` | 23.3.1 | Python package installer | Build script created at `ferrux-packages/packages/pip/build.sh` |
+| `gfortran` | 11.3.0 | Fortran compiler | Build script created at `ferrux-packages/packages/gfortran/build.sh`\n| `npm` | 10.8.1 | Node.js package manager (bundled with Node.js 22.4.0) | Build script created at `ferrux-packages/packages/npm/build.sh` |\n| `debugpy` | 1.8.22 | Python debugger | Build script created at `ferrux-packages/packages/debugpy/build.sh` |
+| `ripgrep` | 16.0.0 | Fast grep alternative | Build script created at `ferrux-packages/packages/ripgrep/build.sh` |
+| `fd` | 8.7.0 | Modern find alternative | Build script created at `ferrux-packages/packages/fd/build.sh` |
 
 #### How to Install
 
@@ -365,9 +368,15 @@ which git-delta
 git-delta --version
 which make
 make --version
-which tree
+tree --version
+which ripgrep
+ripgrep --version
+which fd
+fd --version
 
-which neovim
+which gfortran
+which npm
+which debugpy
 neovim --version
 which pip
 pip --version
@@ -784,7 +793,9 @@ pkg install nodejs       # Node.js runtime
 
 # 3. Verify installation
 which git-delta && git-delta --version
-which neovim && neovim --version
+which gfortran
+which npm
+which debugpy && neovim --version
 which python3 && python3 --version
 java -version
 which cmake && cmake --version
@@ -810,7 +821,9 @@ which nodejs && node --version
 # Check all key tools are available
 echo "=== Code Tools ==="
 which git-delta && git-delta --version
-which neovim && neovim --version
+which gfortran
+which npm
+which debugpy && neovim --version
 
 echo "=== Android NDK Toolchain ==="
 python3 --version
@@ -876,4 +889,59 @@ rustc main.rs -o myapp
 adb push myapp /data/local/tmp/
 adb shell chmod +x /data/local/tmp/myapp
 adb shell /data/local/tmp/myapp
+```
+
+### Package Installation Priority Order
+
+| Priority | Packages | Purpose |
+|----------|----------|---------|
+| **1** | git-delta, make, tree | Code management & visualization |
+| **2** | neovim, pip | Editing & Python packages |
+| **3** | python3, openjdk, cmake | Android development foundation |
+| **4** | cmake, ninja | Native C/C++ builds for Android |
+| **5** | htop, wget, jq | System monitoring & networking |
+
+### Troubleshooting Guide
+
+| Issue | Fix |
+|-------|-----|
+| **pkg install fails** | Run `pkg update && pkg upgrade` |
+| **command not found** | Run `hash -r` or restart the termux session |
+| **build.sh fails** | Check for syntax errors, ensure dependencies are declared |
+| **package conflicts** | Run `pkg remove <conflicting>` then reinstall |
+| **permission denied** | Ensure termux-api is installed: `pkg install termux-api` |
+| **source not found** | Verify the URL in build.sh is correct and accessible |
+| **checksum mismatch** | Update the hash in build.sh with the correct value |
+
+### Common Setup Errors
+
+| Error | Resolution |
+|-------|------------|
+| **termux-api not found** | Install with: `pkg install termux-api` |
+| **build tools not found** | Install Android SDK: `pkg install android-sdk` |
+| **cmake not found** | Install with: `pkg install cmake` |
+| **git not found** | Already in bootstrap: `git` |
+| **neovim not found** | Rebuild or reinstall: `pkg install neovim` |
+
+### Development Workflow Best Practices
+
+1. **Always run `pkg update && pkg upgrade`** before installing new packages
+2. **Verify build scripts** have proper `pkgname`, `pkgver`, `pkgrel`, `targetarch`, `source`, `hash`, and `build()` fields
+3. **Test packages in the emulator** before considering them complete
+4. **Document new packages** in `packages.txt` and `AGENTS.md`
+5. **Enhance GitHub Actions** to test packages in the CI pipeline
+
+### Migrating from Default ferrux-packages to termuxvoid
+
+```bash
+# The termuxvoid repository provides additional packages not in the default ferrux-packages
+# To use termuxvoid packages, ensure the repository is configured in your termux environment
+
+# Install termuxvoid packages:
+pkg install git     # From termuxvoid
+pkg install go      # From termuxvoid
+pkg install rust    # From termuxvoid
+
+# Or install the full development suite:
+pkg install git-delta make tree neovim pip python3 openjdk cmake ninja htop wget jq go rust nodejs
 ```
