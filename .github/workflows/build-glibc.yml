@@ -6,7 +6,12 @@ on:
       glibc_version:
         description: 'glibc version to build'
         required: true
-        default: '2.39'
+        # 2.39 does not build with the runner's GCC 15: Ubuntu's compiler
+        # driver predefines _FORTIFY_SOURCE, which glibc 2.39 cannot undo
+        # with -Wp,-U_FORTIFY_SOURCE, so misc/syslog.c dies on the
+        # always_inline ldbl_strong_alias(syslog) (sourceware bug 31928).
+        # 2.44 is the current stable and builds clean on both ABIs.
+        default: '2.44'
       package_name:
         description: 'Android applicationId'
         required: true

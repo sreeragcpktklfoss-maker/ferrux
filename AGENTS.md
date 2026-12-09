@@ -551,10 +551,10 @@ The repository uses GitHub Actions extensively to utilize the Linux environment 
 
 **Runs on**: `ubuntu-latest` (workflow dispatch)
 
-- **Inputs**: `glibc_version` (default: `2.39`), `package_name` (default: `dev.ferrux`)
+- **Inputs**: `glibc_version` (default: `2.44`; 2.39 fails on the runner's GCC 15, sourceware bug 31928), `package_name` (default: `dev.ferrux`)
 - **Cross-compiles glibc** for `aarch64-linux-gnu` / `x86_64-linux-gnu`
 - **Prefix**: installs to `/data/data/<package_name>/files/glibc`
-- **Strips debug symbols**: ~150MB → ~15MB
+- **Strips debug symbols**: ~150MB → ~25MB (observed: 25.8MB aarch64, 26.9MB x86_64)
 - **Utilization**: Provides glibc for the linker64 that Android uses to execute programs in the app data directory
 - **Output**: Uploads `ferrux-glibc-<arch>.tar.gz` as artifact
 
