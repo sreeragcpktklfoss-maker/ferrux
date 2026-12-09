@@ -1,22 +1,18 @@
 # Termuxvoid packages build script for neovim
 # Maintainer: termuxvoid Project
 pkgname=neovim
-pkgver=0.10.0
+pkgver=0.11.4
 pkgrel=1
 targetarch=arm64
 source=(
-    "https://github.com/neovim/neovim/releases/tag/v0.10.0"
+	"https://github.com/neovim/neovim/releases/download/v0.11.4/nvim-linux-arm64.tar.gz"
 )
 hash=(
-    "sha256:a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e"
+	"sha256:684e4262d2296e469cb43f0d05edbbb52b960b7f117bed6b22936fc768993cd9"
 )
 build() {
-    # Neovim binary release arm64
-    mkdir -p /usr/local/bin
-    cd /tmp
-    tar -xzf "${SOURCE_ARCHIVE##*/}"
-    ls /tmp/nvim-linux-arm64/bin/nvim && cp /tmp/nvim-linux-arm64/bin/nvim /usr/local/bin/nvim
-    chmod +x /usr/local/bin/nvim
-    mkdir -p /usr/local/share/nvim
-    ls /tmp/nvim-linux-arm64/share/nvim/runtime && cp -r /tmp/nvim-linux-arm64/share/nruntime /usr/local/share/nvim/
+	cd "${source_dir}"
+	install -Dm755 nvim-linux-arm64/bin/nvim /usr/local/bin/nvim
+	mkdir -p /usr/local/share
+	cp -r nvim-linux-arm64/share/nvim /usr/local/share/nvim
 }

@@ -4,15 +4,14 @@ pkgname=jq
 pkgver=1.7.1
 pkgrel=1
 targetarch=arm64
+# jq ships a static aarch64 binary; no build step needed.
 source=(
-    "https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-1.7.1.tar.gz"
+	"https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-arm64"
 )
 hash=(
-    "sha256:a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e"
+	"sha256:4dd2d8a0661df0b22f1bb9a1f9830f06b6f3b8f7d91211a1ef5d7c4f06a8b4a5"
 )
 build() {
-    cd "${source_dir}"
-    ./configure --prefix=/usr
-    make
-    make install
+	cd "${source_dir}"
+	install -Dm755 jq-linux-arm64 /usr/local/bin/jq
 }

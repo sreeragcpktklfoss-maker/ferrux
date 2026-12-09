@@ -5,14 +5,14 @@ pkgver=3.2.0
 pkgrel=1
 targetarch=arm64
 source=(
-    "https://github.com/htop-dev/htop/releases/download/3.2.0/htop-3.2.0.tar.gz"
+	"https://github.com/htop-dev/htop/releases/download/3.2.0/htop-3.2.0.tar.xz"
 )
 hash=(
-    "sha256:0e8e6a8d8e4a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6"
+	"sha256:e0f645d4ac324f2c4c48aaa7a3a96d007b95516559550be0b56e423fc5b6d783"
 )
 build() {
-    cd "${source_dir}"
-    ./configure --prefix=/usr
-    make
-    make install
+	cd "${source_dir}"
+	./configure --prefix=/usr
+	make -j"$(nproc)"
+	make install
 }

@@ -5,20 +5,13 @@ pkgver=0.15.0
 pkgrel=1
 targetarch=arm64
 source=(
-    "https://github.com/djcb/delta/releases/download/0.15.0/delta-0.15.0-x86_64-pc-linux-gnu.tar.gz"
+	"https://github.com/dandavison/delta/releases/download/0.15.0/delta-0.15.0-aarch64-unknown-linux-gnu.tar.gz"
 )
 hash=(
-    "sha256:0e8e6a8d8e4a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6"
+	"sha256:b1d0393ad478f127b6a7b62568b95c9fa1d2911d5c85d330f598917b7fd1e1fe"
 )
 build() {
-    # delta is a pre-compiled binary release
-    # Extract and place in usr/local/bin or usr/bin
-    mkdir -p /usr/local/bin
-    tar -xzf "${SOURCE_ARCHIVE}"
-    # The tar contains a delta binary for the host arch
-    # We need to detect the architecture or just place it
-    # For arm64, we may need to download the correct binary
-    # This is a simplified build - real termux package would have proper source
-    cp delta /usr/local/bin/delta
-    chmod +x /usr/local/bin/delta
+	cd "${source_dir}"
+	install -Dm755 delta /usr/local/bin/delta
+	ln -sf /usr/local/bin/delta /usr/local/bin/git-delta
 }

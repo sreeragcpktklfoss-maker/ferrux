@@ -5,18 +5,15 @@ pkgver=1.22.0
 pkgrel=1
 targetarch=arm64
 source=(
-    "https://go.dev/dl/go1.22.0.linux-arm64.tar.gz"
+	"https://go.dev/dl/go1.22.0.linux-arm64.tar.gz"
 )
 hash=(
-    "sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3"
+	"sha256:6a63fef0e050146f275bf02a0896badfe77c11b6f05499bb647e7bd613a45a10"
 )
 build() {
-    cd /tmp
-    tar -xzf "${SOURCE_ARCHIVE##*/}"
-    ls go/bin/go && cp go/bin/go /usr/local/bin/go
-    cp go/bin/gofmt /usr/local/bin/gofmt
-    # Set GOROOT and PATH
-    mkdir -p /usr/local/go
-    cp -r go /usr/local/go/
-    echo "export PATH=\$PATH:/usr/local/bin:/usr/local/go/bin" >> /etc/profile.d/go.sh
+	cd "${source_dir}"
+	mkdir -p /usr/local/lib
+	cp -r go /usr/local/lib/go
+	ln -sf /usr/local/lib/go/bin/go /usr/local/bin/go
+	ln -sf /usr/local/lib/go/bin/gofmt /usr/local/bin/gofmt
 }
