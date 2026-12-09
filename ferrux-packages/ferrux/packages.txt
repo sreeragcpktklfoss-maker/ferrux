@@ -1,0 +1,47 @@
+# ferrux/packages.txt - Initial package list for Ferrux terminal
+# See docs/PACKAGES.md for packaging system overview
+
+# Bootstrap packages (already included in bootstrap)
+apt
+bash
+coreutils
+curl
+dash
+findutils
+gawk
+grep
+procps
+psmisc
+sed
+tar
+termux-exec
+termux-tools
+util-linux
+nano
+ca-certificates
+openssl
+less
+git
+python
+vim
+openssh
+
+# Android development environment packages
+python3
+openjdk
+cmake
+ninja
+
+# Newly added development packages
+git-delta
+make
+tree
+
+# Editor and language support packages
+neovim
+pip
+
+# Utility packages
+htop
+wget
+jq
